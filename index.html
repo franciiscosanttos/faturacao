@@ -42,13 +42,36 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px 6px 
 .status{font-size:13px;color:var(--mut);min-height:20px;text-align:right;padding-top:4px}
 .empty{color:var(--mut);padding:8px 0}.hide{display:none!important}.gap{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;color:var(--mut);font-size:14px}.who span{overflow-wrap:anywhere}
+.msg{color:var(--acc);font-weight:500;min-height:24px;margin:12px 0 0}
+</style></head>
+<body>
 <div class="wrap">
 <header>
   <h1>Horas e faturação</h1>
-  <div class="hero"><b id="heroV">0,00 €</b><span id="heroT">este mês · sem IVA</span></div>
-  <div class="status" id="status"></div>
+  <div id="whoBar" class="who hide"><span id="who"></span><button class="btn s" id="logout">Sair</button></div>
 </header>
+
+<section id="loading"><p class="empty">A carregar…</p></section>
+
+<section id="login" class="hide">
+  <div class="panel">
+    <h2>Entrar</h2>
+    <p class="mut">Entra com a mesma conta no telemóvel e no computador para veres os mesmos registos.</p>
+    <button class="btn p" id="gBtn">Entrar com Google</button>
+    <p class="mut" style="text-align:center;margin:16px 0 10px">ou com e-mail e palavra-passe</p>
+    <form id="eF">
+      <div class="f"><label for="em">E-mail</label><input id="em" type="email" autocomplete="username"></div>
+      <div class="f"><label for="pw">Palavra-passe</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <div class="gap"><button class="btn" id="eIn">Entrar</button><button type="button" class="btn" id="eNew">Criar conta</button><button type="button" class="btn" id="eReset">Esqueci-me da palavra-passe</button></div>
+    </form>
+    <p id="lmsg" class="msg"></p>
+  </div>
+</section>
+
+<div id="app" class="hide">
+<div class="hero"><b id="heroV">0,00 €</b><span id="heroT">este mês · sem IVA</span></div>
+<div class="status" id="status"></div>
 <nav class="tabs" role="tablist">
   <button data-tab="reg" role="tab">Registar</button>
   <button data-tab="mes" role="tab">Mês</button>
@@ -87,20 +110,38 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px 6px 
     <button class="btn p">Adicionar</button>
   </form>
   <div class="panel"><h2>Sítios</h2><div id="places"></div><p class="mut">Mudar o preço só conta para os dias registados a partir de agora.</p></div>
+  <div class="panel hide" id="oldP"><h2>Dados da versão antiga</h2>
+    <p class="mut">Este aparelho tem <b id="oldN"></b> guardados da versão sem conta. Queres juntá-los à tua conta?</p>
+    <button class="btn" id="oldB">Juntar à minha conta</button>
+  </div>
   <div class="panel"><h2>Cópia de segurança</h2>
-    <p class="mut">Os dados ficam guardados só neste telemóvel e neste browser. Uma vez por mês, descarrega o ficheiro de cópia (por exemplo, depois de faturar). Se mudares de telemóvel ou limpares o browser, recuperas tudo com Importar ficheiro.</p>
-    <div class="gap"><button class="btn" id="dl">Descarregar cópia</button><label class="btn" for="upf" style="display:inline-flex;align-items:center;margin:0">Importar ficheiro</label><input type="file" id="upf" accept=".json,application/json" class="hide"></div>
-    <p class="mut">Ou copia e cola os dados como texto:</p>
+    <p class="mut">Os dados ficam na tua conta, mas uma cópia de vez em quando nunca faz mal.</p>
+    <div class="gap"><button class="btn" id="dl">Descarregar cópia</button><label class="btn" for="upf" style="display:inline-flex;align-items:center;margin:0">Escolher ficheiro</label><input type="file" id="upf" accept=".json,application/json" class="hide"></div>
+    <p class="mut">Ou cola os dados como texto e carrega em Importar (substitui tudo):</p>
     <textarea id="bk" aria-label="Dados para importar"></textarea>
     <div class="gap"><button class="btn" id="exp">Copiar dados</button><button class="btn" id="imp">Importar</button></div>
   </div>
 </section>
 </div>
-<script type="application/json" id="data">{"places":[],"entries":[],"saved":0}</script>
-<script>
-{
+</div>
+<script>setTimeout(()=>{if(!window.__fbok){const l=document.getElementById('loading');if(l&&!l.classList.contains('hide'))l.innerHTML='<p class="empty">Não foi possível carregar. Verifica a ligação à internet e recarrega a página.</p>'}},12000)</script>
+<script type="module">
+// ======== CONFIGURAÇÃO DO FIREBASE: cola aqui o que o Firebase te dá ========
+const firebaseConfig = {
+  apiKey: "AIzaSyBPaiQ9cHNUk5cGWXlZ3VwMo9CxR3ZYkD4",
+  authDomain: "faturacao-225fb.firebaseapp.com",
+  projectId: "faturacao-225fb",
+  storageBucket: "faturacao-225fb.firebasestorage.app",
+  messagingSenderId: "783027370827",
+  appId: "1:783027370827:web:8bcde1178d4c6bebdd46ce"
+};
+// ===========================================================================
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+window.__fbok=true;
+
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const KEY='horas-pai-v1';
 const pad=n=>String(n).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'}),money=v=>eur.format(v);
@@ -115,29 +156,66 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const num=s=>parseFloat(String(s).replace(',','.'));
 const monthName=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'})};
-
-let S=null;try{S=JSON.parse($('#data').textContent)}catch(e){}
-if(!S||!Array.isArray(S.places))S={places:[],entries:[],saved:0};
-const L=ls.get(KEY);if(L&&Array.isArray(L.places)&&(L.saved||0)>(S.saved||0))S=L;
-const UI=ls.get(KEY+'-ui')||{};
-let tab=UI.tab||(S.places.length?'reg':'sit'),M=today().slice(0,7),editing=null,timer=null;
+const show=v=>{for(const id of['loading','login','app'])$('#'+id).classList.toggle('hide',id!==v);$('#whoBar').classList.toggle('hide',v!=='app')};
 const status=t=>{$('#status').textContent=t};
-if(S.saved){const d=new Date(S.saved);status('Última gravação: '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' às '+pad(d.getHours())+':'+pad(d.getMinutes()))}
+const lmsg=t=>{$('#lmsg').textContent=t};
+
+const OLDKEY='horas-pai-v1',UI=ls.get('horas-ui')||{},saveUI=()=>ls.set('horas-ui',UI);
+let S={places:[],entries:[]},user=null,unsub=[],meta={},tab=UI.tab||'reg',M=today().slice(0,7),editing=null,formReady=false;
+
+if(firebaseConfig.apiKey.startsWith('COLAR')){show('login');$('#gBtn').disabled=true;lmsg('Falta colar a configuração do Firebase no código (firebaseConfig).');throw new Error('config')}
+
+const app=initializeApp(firebaseConfig),auth=getAuth(app);
+const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+auth.languageCode='pt';
+const ref=(c,id)=>doc(db,'users',user.uid,c,id);
+const fail=e=>status(e&&e.code==='permission-denied'?'Esta conta não tem acesso à app.':'Erro ao gravar: '+(e&&(e.code||e.message)));
+const put=(c,o)=>setDoc(ref(c,o.id),o).catch(fail);
+const del=(c,id)=>deleteDoc(ref(c,id)).catch(fail);
+
+function sync(){const m=Object.values(meta),on=navigator.onLine;
+  if(m.some(x=>x.hasPendingWrites))status(on?'A sincronizar…':'Sem internet: fica guardado e sincroniza depois');
+  else if(m.length<2||m.some(x=>x.fromCache))status(on?'A ligar…':'Sem internet: a mostrar os dados guardados');
+  else status('Sincronizado')}
+addEventListener('online',sync);addEventListener('offline',sync);
+
+onAuthStateChanged(auth,u=>{
+  unsub.forEach(f=>f());unsub=[];meta={};user=u;S={places:[],entries:[]};editing=null;
+  if(!u){show('login');return}
+  $('#who').textContent=u.email||'';show('app');lmsg('');
+  let first=true;
+  const listen=name=>onSnapshot(collection(db,'users',u.uid,name),{includeMetadataChanges:true},snap=>{
+    S[name]=snap.docs.map(d=>d.data());meta[name]=snap.metadata;
+    if(name==='places'&&first&&!snap.metadata.fromCache){first=false;if(!UI.tab&&!S.places.length)tab='sit'}
+    render();sync()},
+    e=>status(e.code==='permission-denied'?'Esta conta não tem acesso à app. Confirma o e-mail na lista de acesso do Firebase.':'Erro: '+e.code));
+  unsub=[listen('places'),listen('entries')];
+  const old=ls.get(OLDKEY);
+  if(old&&Array.isArray(old.entries)&&(old.entries.length||old.places.length)&&!UI.oldDone){$('#oldP').classList.remove('hide');$('#oldN').textContent=old.places.length+' sítios e '+old.entries.length+' dias'}
+  render();
+  if(!formReady){formReady=true;setForm({placeId:UI.place,date:today(),in:UI.in||'08:00',out:UI.out||'17:00'})}
+});
+
+const authErr=e=>({'auth/invalid-credential':'E-mail ou palavra-passe errados.','auth/wrong-password':'E-mail ou palavra-passe errados.','auth/user-not-found':'Não existe conta com esse e-mail.','auth/email-already-in-use':'Já existe uma conta com esse e-mail. Carrega em Entrar.','auth/weak-password':'A palavra-passe precisa de pelo menos 6 caracteres.','auth/invalid-email':'E-mail inválido.','auth/unauthorized-domain':'Este endereço ainda não está autorizado no Firebase (Authentication → Settings → Authorized domains).','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/network-request-failed':'Sem ligação à internet.'}[e.code]??('Erro: '+e.code));
+$('#gBtn').addEventListener('click',()=>{lmsg('');const p=new GoogleAuthProvider();
+  signInWithPopup(auth,p).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))signInWithRedirect(auth,p).catch(x=>lmsg(authErr(x)));else lmsg(authErr(e))})});
+const creds=()=>[$('#em').value.trim(),$('#pw').value];
+$('#eF').addEventListener('submit',ev=>{ev.preventDefault();const[e,p]=creds();if(!e||!p){lmsg('Escreve o e-mail e a palavra-passe.');return}signInWithEmailAndPassword(auth,e,p).catch(x=>lmsg(authErr(x)))});
+$('#eNew').addEventListener('click',()=>{const[e,p]=creds();if(!e||!p){lmsg('Escreve o e-mail e uma palavra-passe para a nova conta.');return}createUserWithEmailAndPassword(auth,e,p).catch(x=>lmsg(authErr(x)))});
+$('#eReset').addEventListener('click',()=>{const[e]=creds();if(!e){lmsg('Escreve primeiro o teu e-mail.');return}sendPasswordResetEmail(auth,e).then(()=>lmsg('Enviámos um e-mail para mudares a palavra-passe.')).catch(x=>lmsg(authErr(x)))});
+$('#logout').addEventListener('click',()=>signOut(auth));
+
 const placeOf=id=>S.places.find(p=>p.id===id);
 const nameOf=e=>(placeOf(e.placeId)||{}).name||e.placeName;
-const saveUI=()=>ls.set(KEY+'-ui',UI);
-
-function save(){S.saved=Date.now();const ok=ls.set(KEY,S);render();status(ok?'Guardado neste telemóvel':'Não foi possível guardar — o browser está em modo privado?')}
-
 const ho=Array.from({length:24},(_,i)=>'<option>'+pad(i)+'</option>').join('');
 const mo=Array.from({length:12},(_,i)=>'<option>'+pad(i*5)+'</option>').join('');
 $('#inH').innerHTML=$('#outH').innerHTML=ho;$('#inM').innerHTML=$('#outM').innerHTML=mo;
 function setForm(e){
-  $('#place').value=e.placeId||'';$('#date').value=e.date;
+  if(placeOf(e.placeId))$('#place').value=e.placeId;$('#date').value=e.date;
   [$('#inH').value,$('#inM').value]=e.in.split(':');[$('#outH').value,$('#outM').value]=e.out.split(':');preview()}
 const form=()=>({placeId:$('#place').value,date:$('#date').value,in:$('#inH').value+':'+$('#inM').value,out:$('#outH').value+':'+$('#outM').value});
 function preview(){
-  const f=form(),p=placeOf(f.placeId);const m=mins(f);
+  const f=form(),p=placeOf(f.placeId),m=mins(f);
   const rate=editing&&editing.placeId===f.placeId?editing.rate:(p?p.rate:0);
   const over=tmin(f.out)<=tmin(f.in);
   $('#pvT').textContent=hm(m)+(over&&f.date?' · sai a '+nextDay(f.date):'')+(p?' × '+money(rate)+'/h':'');
@@ -147,7 +225,7 @@ function render(){
   for(const b of $$('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===tab);
   for(const t of['reg','mes','sit'])$('#t-'+t).classList.toggle('hide',t!==tab);
   const cur=$('#place').value||UI.place;
-  $('#place').innerHTML=S.places.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+  $('#place').innerHTML=[...S.places].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
   if(placeOf(cur))$('#place').value=cur;
   $('#noPlaces').classList.toggle('hide',S.places.length>0);
   $('#regB').disabled=!S.places.length;
@@ -156,9 +234,10 @@ function render(){
   $('#cancel').classList.toggle('hide',!editing);
   preview();
   const rec=[...S.entries].sort((a,b)=>(b.date+b.in).localeCompare(a.date+a.in)).slice(0,15);
-  $('#recent').innerHTML=rec.length?rec.map(e=>'<li class="item"><div><b>'+esc(nameOf(e))+'</b><div class="mut">'+dm(e.date)+' · '+e.in+' → '+e.out+(mins(e)>0&&tmin(e.out)<=tmin(e.in)?' (dia seguinte)':'')+'</div></div><div class="num"><b>'+money(val(e))+'</b><div class="mut">'+hm(mins(e))+'</div></div><div class="acts"><button class="btn s" data-edit="'+esc(e.id)+'">Editar</button><button class="btn s" data-del="'+esc(e.id)+'">Apagar</button></div></li>').join(''):'<li class="empty">Ainda não há dias registados.</li>';
+  $('#recent').innerHTML=rec.length?rec.map(e=>'<li class="item"><div><b>'+esc(nameOf(e))+'</b><div class="mut">'+dm(e.date)+' · '+e.in+' → '+e.out+(tmin(e.out)<=tmin(e.in)?' (dia seguinte)':'')+'</div></div><div class="num"><b>'+money(val(e))+'</b><div class="mut">'+hm(mins(e))+'</div></div><div class="acts"><button class="btn s" data-edit="'+esc(e.id)+'">Editar</button><button class="btn s" data-del="'+esc(e.id)+'">Apagar</button></div></li>').join(''):'<li class="empty">Ainda não há dias registados.</li>';
   renderMonth();
-  $('#places').innerHTML=S.places.length?S.places.map(p=>'<div class="site"><div class="row"><div><label for="n-'+esc(p.id)+'">Nome</label><input id="n-'+esc(p.id)+'" value="'+esc(p.name)+'"></div><div><label for="r-'+esc(p.id)+'">€ por hora</label><input id="r-'+esc(p.id)+'" inputmode="decimal" value="'+esc(String(p.rate).replace('.',','))+'"></div></div><div class="gap"><button class="btn s" data-psave="'+esc(p.id)+'">Guardar</button><button class="btn s" data-pdel="'+esc(p.id)+'">Remover</button></div></div>').join(''):'<p class="empty">Nenhum sítio ainda. Adiciona o primeiro acima.</p>';
+  const act=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#places');
+  if(!act)$('#places').innerHTML=S.places.length?[...S.places].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<div class="site"><div class="row"><div><label for="n-'+esc(p.id)+'">Nome</label><input id="n-'+esc(p.id)+'" value="'+esc(p.name)+'"></div><div><label for="r-'+esc(p.id)+'">€ por hora</label><input id="r-'+esc(p.id)+'" inputmode="decimal" value="'+esc(String(p.rate).replace('.',','))+'"></div></div><div class="gap"><button class="btn s" data-psave="'+esc(p.id)+'">Guardar</button><button class="btn s" data-pdel="'+esc(p.id)+'">Remover</button></div></div>').join(''):'<p class="empty">Nenhum sítio ainda. Adiciona o primeiro acima.</p>';
 }
 function groups(k){
   const g={};for(const e of S.entries.filter(e=>e.date.startsWith(k))){
@@ -184,43 +263,45 @@ async function copyText(t){
 function armed(b){if(b.dataset.arm)return true;b.dataset.arm=1;const t=b.textContent;b.textContent='Confirmar?';
   setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent=t}},3500);return false}
 function shift(n){let[y,m]=M.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}M=y+'-'+pad(m);renderMonth()}
+const clean=x=>({places:(x.places||[]).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name),rate:Number(p.rate)||0})),
+  entries:(x.entries||[]).filter(e=>e&&e.id&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&/^\d\d:\d\d$/.test(e.in)&&/^\d\d:\d\d$/.test(e.out)).map(e=>({id:String(e.id),placeId:String(e.placeId),placeName:String(e.placeName||''),date:e.date,in:e.in,out:e.out,rate:Number(e.rate)||0}))});
+function writeAll(x,replace){
+  const ops=[],keepP=new Set(x.places.map(p=>p.id)),keepE=new Set(x.entries.map(e=>e.id));
+  if(replace){for(const p of S.places)if(!keepP.has(p.id))ops.push(b=>b.delete(ref('places',p.id)));for(const e of S.entries)if(!keepE.has(e.id))ops.push(b=>b.delete(ref('entries',e.id)))}
+  for(const p of x.places)ops.push(b=>b.set(ref('places',p.id),p));for(const e of x.entries)ops.push(b=>b.set(ref('entries',e.id),e));
+  for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));b.commit().catch(fail)}}
 
 $('#regF').addEventListener('submit',ev=>{ev.preventDefault();
   const f=form(),p=placeOf(f.placeId);if(!p||!f.date){status('Escolhe o sítio e o dia');return}
   if(f.in===f.out){status('A entrada e a saída não podem ser iguais');return}
   const rate=editing&&editing.placeId===f.placeId?editing.rate:p.rate;
-  const e={id:editing?editing.id:uid(),...f,placeName:p.name,rate};
-  S.entries=S.entries.filter(x=>x.id!==e.id);S.entries.push(e);
-  UI.place=f.placeId;UI.in=f.in;UI.out=f.out;saveUI();
-  editing=null;M=f.date.slice(0,7);save()});
+  put('entries',{id:editing?editing.id:uid(),...f,placeName:p.name,rate});
+  UI.place=f.placeId;UI.in=f.in;UI.out=f.out;saveUI();editing=null;M=f.date.slice(0,7);render()});
 for(const id of['place','date','inH','inM','outH','outM'])$('#'+id).addEventListener('change',preview);
 $('#addF').addEventListener('submit',ev=>{ev.preventDefault();
   const n=$('#pn').value.trim(),r=num($('#pr').value);
   if(!n||!(r>=0)){status('Escreve o nome e o preço por hora');return}
-  const p={id:uid(),name:n,rate:Math.round(r*100)/100};S.places.push(p);UI.place=p.id;saveUI();
-  $('#pn').value=$('#pr').value='';$('#place').value='';save()});
+  const p={id:uid(),name:n,rate:Math.round(r*100)/100};UI.place=p.id;saveUI();
+  $('#pn').value=$('#pr').value='';$('#pn').blur();put('places',p)});
+$('#dl').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='horas-copia-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);status('Cópia descarregada')});
+$('#upf').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;$('#bk').value=await f.text();ev.target.value='';status('Ficheiro lido: carrega em Importar para substituir os dados')});
 document.addEventListener('click',ev=>{
-  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  const b=ev.target.closest('button');if(!b||!user)return;const d=b.dataset;
   if(d.tab){tab=d.tab;UI.tab=tab;saveUI();render();scrollTo(0,0)}
   else if(d.edit){const e=S.entries.find(x=>x.id===d.edit);if(!e)return;editing=e;tab='reg';render();setForm(e);
     if(!placeOf(e.placeId))status('Este sítio já foi removido: escolhe outro para guardar');$('#regF').scrollIntoView({behavior:'smooth'})}
-  else if(d.del){if(!armed(b))return;S.entries=S.entries.filter(x=>x.id!==d.del);if(editing&&editing.id===d.del)editing=null;save()}
+  else if(d.del){if(!armed(b))return;if(editing&&editing.id===d.del)editing=null;del('entries',d.del)}
   else if(d.psave){const p=placeOf(d.psave),n=$('#n-'+d.psave).value.trim(),r=num($('#r-'+d.psave).value);
-    if(!n||!(r>=0)){status('Nome ou preço inválido');return}p.name=n;p.rate=Math.round(r*100)/100;save()}
-  else if(d.pdel){if(!armed(b))return;S.places=S.places.filter(p=>p.id!==d.pdel);save()}
+    if(!p||!n||!(r>=0)){status('Nome ou preço inválido');return}b.blur();put('places',{...p,name:n,rate:Math.round(r*100)/100})}
+  else if(d.pdel){if(!armed(b))return;b.blur();del('places',d.pdel)}
   else if(b.id==='cancel'){editing=null;render();setForm({placeId:UI.place,date:today(),in:UI.in||'08:00',out:UI.out||'17:00'})}
   else if(b.id==='prevM')shift(-1);else if(b.id==='nextM')shift(1);
   else if(b.id==='copy'){const t=summary();t?copyText(t):status('Não há nada neste mês')}
   else if(b.id==='exp')copyText(JSON.stringify(S));
   else if(b.id==='imp'){let x;try{x=JSON.parse($('#bk').value)}catch(e){status('Os dados colados não são válidos');return}
     if(!x||!Array.isArray(x.places)||!Array.isArray(x.entries)){status('Os dados colados não são válidos');return}
-    if(!armed(b))return;S={places:x.places,entries:x.entries,saved:0};$('#bk').value='';save()}
+    if(!armed(b))return;writeAll(clean(x),true);$('#bk').value='';status('A importar…')}
+  else if(b.id==='oldB'){const old=ls.get(OLDKEY);if(old){writeAll(clean(old),false)}UI.oldDone=true;saveUI();$('#oldP').classList.add('hide');status('Dados antigos juntados à conta')}
 });
-$('#dl').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='horas-copia-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);status('Cópia descarregada')});
-$('#upf').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;$('#bk').value=await f.text();ev.target.value='';status('Ficheiro lido — carrega em Importar para substituir os dados')});
-render();
-setForm({placeId:$('#place').value,date:today(),in:UI.in||'08:00',out:UI.out||'17:00'});
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-}
 </script>
 </body></html>
